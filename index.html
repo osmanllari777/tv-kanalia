@@ -68,7 +68,9 @@ function stop() {
 }
 function open(i) {
   if (isLink(i)) { window.location.href = CH[i][1].substring(5); return; }
+  var wasOpen = player.style.display === 'block';
   cur = i; stop();
+  if (!wasOpen) { try { history.pushState({ player: 1 }, ''); } catch (e) {} }
   player.style.display = 'block'; bar.textContent = CH[i][0]; msg.textContent = 'Φορτώνει…';
   var url = CH[i][1];
   if (window.Hls && Hls.isSupported()) {
@@ -89,11 +91,12 @@ function step(d) {
   do { n = (n + d + CH.length) % CH.length; } while (isLink(n));
   open(n);
 }
+window.addEventListener('popstate', function () { if (player.style.display === 'block') close(); });
 document.addEventListener('keydown', function (e) {
   var k = e.keyCode, playing = player.style.display === 'block';
   var back = (k === 8 || k === 27 || k === 461 || k === 10009);
   if (playing) {
-    if (back) { close(); e.preventDefault(); }
+    if (back) { e.preventDefault(); if (history.state && history.state.player) history.back(); else close(); }
     else if (k === 38) { step(-1); e.preventDefault(); }
     else if (k === 40) { step(1); e.preventDefault(); }
     return;
