@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Κανάλια Live</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1117; color: #f0f3f6; font-family: Arial, Helvetica, sans-serif; }
+  h1 { margin: 0; padding: 28px 40px 8px; font-size: 34px; }
+  p.hint { margin: 0; padding: 0 40px 18px; font-size: 19px; color: #9aa7b4; }
+  #grid { display: flex; flex-wrap: wrap; padding: 0 28px 40px; }
+  .ch { width: 22%; margin: 1.5%; padding: 34px 8px; box-sizing: border-box; font-size: 27px; font-weight: bold;
+        color: #f0f3f6; background: #1c2430; border: 4px solid #2c3746; border-radius: 14px; cursor: pointer; text-align: center; }
+  .ch:focus, .ch:hover { outline: none; background: #1f6feb; border-color: #ffffff; }
+  .ch small { display: block; margin-top: 8px; font-size: 16px; font-weight: normal; color: #b8c4d0; }
+  #player { display: none; position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #000; z-index: 10; }
+  #player video { width: 100%; height: 100%; background: #000; }
+  #bar { position: absolute; left: 0; top: 0; padding: 14px 22px; font-size: 24px; background: rgba(0,0,0,.65); border-bottom-right-radius: 12px; }
+  #msg { position: absolute; left: 0; right: 0; top: 45%; text-align: center; font-size: 28px; color: #ffd866; }
+</style>
+</head>
+<body>
+<h1>Κανάλια Live</h1>
+<p class="hint">Βελάκια για μετακίνηση, OK για να παίξει. Μέσα στο κανάλι: πάνω/κάτω αλλάζει κανάλι, Πίσω γυρίζει εδώ.</p>
+<div id="grid"></div>
+<div id="player">
+  <video id="v" autoplay playsinline controls></video>
+  <div id="bar"></div>
+  <div id="msg"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script>
+var CH = [
+  ["ΣΚΑΪ", "https://skai-live-back.siliconweb.com/media/cambria4/index.m3u8"],
+  ["Star", "https://livestar.siliconweb.com/starvod/star4/star4.m3u8"],
+  ["Alpha", "https://alphatvlive2.siliconweb.com/alphatvlive/live_abr/playlist.m3u8"],
+  ["ANT1", "LINK:https://www.antenna.gr/live", "ανοίγει η σελίδα του ANT1"],
+  ["Open", "https://liveopen.siliconweb.com/openTvLive/liveopen/playlist.m3u8"],
+  ["Mega News", "https://c98db5952cb54b358365984178fb898a.msvdn.net/live/S99841657/NU0xOarAMJ5X/playlist.m3u8"],
+  ["Mega", "LINK:https://www.megatv.com/live/", "ανοίγει η σελίδα του Mega"],
+  ["ΕΡΤ News", "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTNews/default/index.m3u8"],
+  ["ERT Cosmos", "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTCosmos/default/index.m3u8"],
+  ["ΕΡΤ1 / ΕΡΤ2 / ΕΡΤ3", "LINK:https://www.ertflix.gr/", "ανοίγει το ERTFLIX"],
+  ["One Channel", "https://onechannel.siliconweb.com/one/stream/chunks.m3u8"],
+  ["Action 24", "https://actionlive.siliconweb.com/actionabr/actiontv/playlist.m3u8"],
+  ["Kontra", "https://kontralive.siliconweb.com/live/kontratv/playlist.m3u8"],
+  ["Ναυτεμπορική", "https://telmaco.ascdn.broadpeak.io/nafteboriki/default/index.m3u8"],
+  ["Alert", "https://itv.streams.ovh/ALEERT/ALEERT/playlist.m3u8"],
+  ["Blue Sky", "https://cdn5.smart-tv-data.com/bluesky/bluesky-live/playlist.m3u8"]
+];
+var COLS = 4, grid = document.getElementById('grid'), player = document.getElementById('player');
+var v = document.getElementById('v'), bar = document.getElementById('bar'), msg = document.getElementById('msg');
+var hls = null, cur = -1, btns = [];
+
+function isLink(i) { return CH[i][1].indexOf('LINK:') === 0; }
+for (var i = 0; i < CH.length; i++) (function (i) {
+  var b = document.createElement('button');
+  b.className = 'ch';
+  b.innerHTML = CH[i][0] + (CH[i][2] ? '<small>' + CH[i][2] + '</small>' : '');
+  b.onclick = function () { open(i); };
+  grid.appendChild(b); btns.push(b);
+})(i);
+btns[0].focus();
+
+function stop() {
+  if (hls) { hls.destroy(); hls = null; }
+  v.pause(); v.removeAttribute('src'); v.load();
+}
+function open(i) {
+  if (isLink(i)) { window.location.href = CH[i][1].substring(5); return; }
+  cur = i; stop();
+  player.style.display = 'block'; bar.textContent = CH[i][0]; msg.textContent = 'Φορτώνει…';
+  var url = CH[i][1];
+  if (window.Hls && Hls.isSupported()) {
+    hls = new Hls();
+    hls.on(Hls.Events.ERROR, function (e, d) { if (d.fatal) msg.textContent = 'Το κανάλι δεν παίζει αυτή τη στιγμή. Πάτα πάνω/κάτω για άλλο.'; });
+    hls.loadSource(url); hls.attachMedia(v);
+  } else {
+    v.src = url;
+  }
+  var p = v.play(); if (p && p.catch) p.catch(function () {});
+}
+v.addEventListener('playing', function () { msg.textContent = ''; });
+v.addEventListener('error', function () { if (!hls) msg.textContent = 'Το κανάλι δεν παίζει αυτή τη στιγμή. Πάτα πάνω/κάτω για άλλο.'; });
+
+function close() { stop(); player.style.display = 'none'; if (cur >= 0) btns[cur].focus(); cur = -1; }
+function step(d) {
+  var n = cur;
+  do { n = (n + d + CH.length) % CH.length; } while (isLink(n));
+  open(n);
+}
+document.addEventListener('keydown', function (e) {
+  var k = e.keyCode, playing = player.style.display === 'block';
+  var back = (k === 8 || k === 27 || k === 461 || k === 10009);
+  if (playing) {
+    if (back) { close(); e.preventDefault(); }
+    else if (k === 38) { step(-1); e.preventDefault(); }
+    else if (k === 40) { step(1); e.preventDefault(); }
+    return;
+  }
+  var idx = btns.indexOf(document.activeElement);
+  if (idx < 0) { if (k >= 37 && k <= 40) { btns[0].focus(); e.preventDefault(); } return; }
+  var n = idx;
+  if (k === 37) n = idx - 1; else if (k === 39) n = idx + 1;
+  else if (k === 38) n = idx - COLS; else if (k === 40) n = idx + COLS; else return;
+  if (n >= 0 && n < btns.length) btns[n].focus();
+  e.preventDefault();
+});
+</script>
+</body>
+</html>
