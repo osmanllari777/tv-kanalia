@@ -24,10 +24,10 @@
         transition: transform .12s, border-color .12s, box-shadow .12s; }
   .ch:focus, .ch.sel { outline: none; border-color: #ffffff; -webkit-transform: scale(1.06); transform: scale(1.06); z-index: 2; }
   /* tile text is sized in em; layout() sets each tile's font-size from its width, so any number of columns fits */
-  .ch .num { position: absolute; left: 1.1em; top: .85em; font-size: 1.05em; font-weight: 700; color: rgba(255,255,255,.55); }
+  .ch .num { position: absolute; left: 1.1em; top: .85em; font-size: 1.15em; font-weight: 700; color: rgba(255,255,255,.55); }
   .ch .name { position: absolute; left: .5em; right: .5em; top: 34%; font-size: 2.2em; font-weight: 700; line-height: 1.1;
               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ch .sub { position: absolute; left: 1.1em; right: 1em; bottom: 1.1em; font-size: 1em; font-weight: 600; letter-spacing: .04em; color: #c9d3df;
+  .ch .sub { position: absolute; left: 1.1em; right: 1em; bottom: 1.1em; font-size: 1.15em; font-weight: 600; letter-spacing: .04em; color: #c9d3df;
              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ch .sub .live { color: #ff5560; }
   .ch .bar { position: absolute; left: 0; right: 0; bottom: 0; height: .45vw; }
@@ -90,7 +90,17 @@ var CH = [
   ["ERT Cosmos",    "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTCosmos/default/index.m3u8", "#13a8a8"],
   ["Action 24",     "https://actionlive.siliconweb.com/actionabr/actiontv/playlist.m3u8", "#e0312b"],
   ["One Channel",   "https://onechannel.siliconweb.com/one/stream/chunks.m3u8", "#ff7a00"],
-  ["Kontra",        "https://kontralive.siliconweb.com/live/kontratv/playlist.m3u8", "#9aa4b2"]
+  ["Kontra",        "https://kontralive.siliconweb.com/live/kontratv/playlist.m3u8", "#9aa4b2"],
+  // Cypriot channels in Greek: series and entertainment (Sigma's web stream is not on all day)
+  ["Omega",         "https://l1.cloudskep.com/omegatv/omcy/playlist.m3u8", "#ff7a1a", "Κύπρος"],
+  ["Sigma",         "https://sl2.sigmatv.com/hls/live.m3u8", "#e5243b", "Κύπρος"],
+  // official free channels from the rights holders (Lionsgate, AMC, Hallmark, BBC Studios, Sinclair), in English
+  ["MovieSphere",   "https://moviesphereuk-samsunguk.amagi.tv/playlist.m3u8", "#6c4cf0", "ταινίες · EN"],
+  ["AMC Thrillers", "https://amc-rushbyamc-1-us.vizio.wurl.tv/playlist.m3u8", "#b3261e", "ταινίες · EN"],
+  ["Hallmark Movies", "https://dbrb49pjoymg4.cloudfront.net/v1/master/3fec3e5cac39a52b2132f9c66c83dae043dc17d4/prod_default_xumo-ams-aws/master.m3u8?ads.xumo_channelId=99991709", "#b0307a", "ταινίες · EN"],
+  ["BBC Drama",     "https://linear-938.frequency.stream/mt/vizio/938/hls/master/playlist.m3u8", "#4a90d9", "σειρές · EN"],
+  ["Charge!",       "https://fast-channels.sinclairstoryline.com/CHARGE/index.m3u8", "#ff3d00", "σειρές · EN"],
+  ["Walking Dead",  "https://amc-twdfanexperience-1-us.vizio.wurl.tv/playlist.m3u8", "#7a8f3a", "σειρές · EN"]
 ];
 // columns grow with the channel count so everything stays on one screen in at most 4 rows
 var COLS = 4; while (Math.ceil(CH.length / COLS) > 4) COLS++;
@@ -229,7 +239,7 @@ function open(i) {
   } else {
     failed(); return;
   }
-  watchdog = setTimeout(function () { if (v.readyState < 3) failed(); }, 25000);
+  watchdog = setTimeout(function () { if (v.readyState < 3) failed(); }, 45000);   // some channels (Omega) take ~20 s to start
 }
 v.addEventListener('playing', function () {
   clearTimeout(watchdog); dead = false; spin.style.display = 'none';
