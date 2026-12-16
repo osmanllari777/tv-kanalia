@@ -118,6 +118,17 @@ function rgba(hex, a) {
 function store(k, val) { try { localStorage.setItem(k, val); } catch (e) {} }
 function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
+// highlight lives on our own class, so it shows even when the browser fires no focus event
+var selIdx = -1;
+function mark(n) {
+  selIdx = n;
+  for (var j = 0; j < btns.length; j++) {
+    if (j === n) { btns[j].className = 'ch sel'; btns[j].style.boxShadow = '0 0 2.2vw ' + rgba(CH[j][2], .75) + ', 0 .6vh 1.6vh rgba(0,0,0,.45)'; }
+    else if (btns[j].className !== 'ch') { btns[j].className = 'ch'; btns[j].style.boxShadow = ''; }
+  }
+}
+function pick(n) { try { btns[n].focus(); } catch (e) {} mark(n); }
+
 // ---------- build tiles ----------
 for (var i = 0; i < CH.length; i++) (function (i) {
   var c = CH[i], b = document.createElement('button');
@@ -128,12 +139,7 @@ for (var i = 0; i < CH.length; i++) (function (i) {
     '<span class="sub">' + (isLink(i) ? '↗ ' + c[3] : '<span class="live">●</span> LIVE') + '</span>' +
     '<span class="bar" style="background:' + c[2] + '"></span>';
   b.onclick = function () { open(i); };
-  b.onfocus = function () {
-    // keep the highlight on our own class so it stays visible even if the page loses focus
-    for (var j = 0; j < btns.length; j++) if (btns[j] !== b) { btns[j].className = 'ch'; btns[j].style.boxShadow = ''; }
-    b.className = 'ch sel';
-    b.style.boxShadow = '0 0 2.2vw ' + rgba(c[2], .75) + ', 0 .6vh 1.6vh rgba(0,0,0,.45)';
-  };
+  b.onfocus = function () { mark(i); };
   grid.appendChild(b); btns.push(b);
 })(i);
 
@@ -248,7 +254,7 @@ function close() {
   document.documentElement.className = '';
   spin.style.display = 'none'; showMsg('');
   closedAt = now();
-  if (cur >= 0) btns[cur].focus();
+  if (cur >= 0) pick(cur);
   cur = -1;
 }
 // zapping: show the next channel's name at once, load it only when the presses stop
@@ -297,18 +303,21 @@ document.addEventListener('keydown', function (e) {
     else showInfo(false);
     return;
   }
+  // the highlighted tile is ours to track, so OK and arrows work even if the browser lost focus
   var idx = btns.indexOf(document.activeElement);
-  if (idx < 0) { if (k >= 37 && k <= 40) { btns[0].focus(); e.preventDefault(); } return; }
+  if (idx < 0) idx = selIdx;
+  if (idx < 0) { if (k >= 37 && k <= 40) { pick(0); e.preventDefault(); } return; }
+  if (k === 13) { e.preventDefault(); open(idx); return; }
   var n = idx;
   if (k === 37) n = idx - 1; else if (k === 39) n = idx + 1;
   else if (k === 38) n = idx - COLS; else if (k === 40) n = idx + COLS; else return;
-  if (n >= 0 && n < btns.length) btns[n].focus();
+  if (n >= 0 && n < btns.length) pick(n);
   e.preventDefault();
 });
 
 // start on the channel watched last
 var last = parseInt(load('last'), 10);
-(btns[last >= 0 && last < btns.length ? last : 0]).focus();
+pick(last >= 0 && last < btns.length ? last : 0);
 </script>
 </body>
 </html>
