@@ -5,100 +5,296 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Κανάλια Live</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #0d1117; color: #f0f3f6; font-family: Arial, Helvetica, sans-serif; }
-  h1 { margin: 0; padding: 28px 40px 8px; font-size: 34px; }
-  p.hint { margin: 0; padding: 0 40px 18px; font-size: 19px; color: #9aa7b4; }
-  #grid { display: flex; flex-wrap: wrap; padding: 0 28px 40px; }
-  .ch { width: 22%; margin: 1.5%; padding: 34px 8px; box-sizing: border-box; font-size: 27px; font-weight: bold;
-        color: #f0f3f6; background: #1c2430; border: 4px solid #2c3746; border-radius: 14px; cursor: pointer; text-align: center; }
-  .ch:focus, .ch:hover { outline: none; background: #1f6feb; border-color: #ffffff; }
-  .ch small { display: block; margin-top: 8px; font-size: 16px; font-weight: normal; color: #b8c4d0; }
-  #player { display: none; position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #000; z-index: 10; }
-  #player video { width: 100%; height: 100%; background: #000; }
-  #bar { position: absolute; left: 0; top: 0; padding: 14px 22px; font-size: 24px; background: rgba(0,0,0,.65); border-bottom-right-radius: 12px; }
-  #msg { position: absolute; left: 0; right: 0; top: 45%; text-align: center; font-size: 28px; color: #ffd866; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+  body { background: #070b14; background: radial-gradient(ellipse at 50% -20%, #1b2b4d 0%, #0b1222 45%, #05080f 100%);
+         color: #f2f5f9; font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  ::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
+  /* ---------- list ---------- */
+  #head { padding: 2.6vh 3vw 0 3vw; overflow: hidden; }
+  #brand { float: left; font-size: 2.9vw; font-weight: 700; letter-spacing: .02em; line-height: 1.1; }
+  #brand b { color: #ff3b47; }
+  #brand .dot { display: inline-block; width: 1.1vw; height: 1.1vw; margin: 0 .9vw .25vw 0; border-radius: 50%;
+                background: #ff3b47; box-shadow: 0 0 1vw #ff3b47; vertical-align: middle; }
+  #clock { float: right; font-size: 2.6vw; font-weight: 300; line-height: 1.15; color: #dfe6ee; }
+  #help { clear: both; padding-top: .8vh; font-size: 1.15vw; color: #8d9bb0; }
+  #help span { display: inline-block; margin-right: 1.6vw; }
+  #help kbd { display: inline-block; padding: .1vw .5vw; margin-right: .35vw; border: 1px solid #3a4a64; border-radius: .35vw;
+              background: #131d31; color: #e9eef5; font-family: inherit; font-size: 1vw; }
+  #grid { padding: 1.4vh 2.4vw 0 2.4vw; }
+  .ch { position: relative; float: left; overflow: hidden; padding: 0; border: .22vw solid rgba(255,255,255,.08);
+        border-radius: 1vw; color: #f2f5f9; cursor: pointer; font-family: inherit; text-align: left;
+        box-shadow: 0 .6vh 1.6vh rgba(0,0,0,.45); -webkit-transition: -webkit-transform .12s, transform .12s, border-color .12s;
+        transition: transform .12s, border-color .12s, box-shadow .12s; }
+  .ch:focus, .ch.sel { outline: none; border-color: #ffffff; -webkit-transform: scale(1.06); transform: scale(1.06); z-index: 2; }
+  .ch .num { position: absolute; left: 1.1vw; top: .9vw; font-size: 1.05vw; font-weight: 700; color: rgba(255,255,255,.55); }
+  .ch .name { position: absolute; left: 1.1vw; right: 1.1vw; top: 34%; font-size: 2.25vw; font-weight: 700; line-height: 1.1;
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ch .sub { position: absolute; left: 1.1vw; bottom: 1.1vw; font-size: 1vw; font-weight: 600; letter-spacing: .04em; color: #c9d3df; }
+  .ch .sub .live { color: #ff5560; }
+  .ch .bar { position: absolute; left: 0; right: 0; bottom: 0; height: .45vw; }
+  #numbox { display: none; position: fixed; right: 3vw; top: 3vh; z-index: 30; padding: .6vw 1.6vw; border-radius: 1vw;
+            background: rgba(10,16,28,.88); border: .2vw solid #ffffff; font-size: 4vw; font-weight: 700; }
+
+  /* ---------- player ---------- */
+  #player { display: none; position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #000; z-index: 10; cursor: none; }
+  #v { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #000; object-fit: contain; }
+  #info { position: absolute; left: 0; right: 0; bottom: 0; padding: 6vh 3vw 3.5vh 3vw;
+          background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,0)); -webkit-transition: opacity .4s; transition: opacity .4s; }
+  #info.hide { opacity: 0; }
+  #inum { display: inline-block; min-width: 3.2vw; padding: .3vw .8vw; margin-right: 1.2vw; border-radius: .6vw; text-align: center;
+          font-size: 2vw; font-weight: 700; vertical-align: middle; }
+  #iname { font-size: 2.6vw; font-weight: 700; vertical-align: middle; }
+  #ilive { margin-left: 1.4vw; font-size: 1.3vw; font-weight: 700; color: #ff5560; letter-spacing: .06em; vertical-align: middle; }
+  #iclock { float: right; font-size: 2.2vw; font-weight: 300; line-height: 3.4vw; }
+  #ihint { margin-top: 1vh; font-size: 1.1vw; color: #b5c0cd; }
+  #msg { display: none; position: absolute; left: 10%; right: 10%; top: 42%; text-align: center; font-size: 2vw; color: #ffd866;
+         text-shadow: 0 0 1vw #000; }
+  #spin { display: none; position: absolute; left: 50%; top: 50%; width: 5vw; height: 5vw; margin: -2.5vw 0 0 -2.5vw;
+          border: .5vw solid rgba(255,255,255,.18); border-top-color: #ffffff; border-radius: 50%;
+          -webkit-animation: spin .9s linear infinite; animation: spin .9s linear infinite; }
+  @-webkit-keyframes spin { to { -webkit-transform: rotate(360deg); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
-<h1>Κανάλια Live</h1>
-<p class="hint">Βελάκια για μετακίνηση, OK για να παίξει. Μέσα στο κανάλι: πάνω/κάτω αλλάζει κανάλι, Πίσω γυρίζει εδώ.</p>
-<div id="grid"></div>
-<div id="player">
-  <video id="v" autoplay playsinline controls></video>
-  <div id="bar"></div>
-  <div id="msg"></div>
+<div id="head">
+  <div id="brand"><span class="dot"></span>Κανάλια <b>Live</b></div>
+  <div id="clock"></div>
+  <div id="help">
+    <span><kbd>◀</kbd><kbd>▶</kbd><kbd>▲</kbd><kbd>▼</kbd>διάλεξε</span>
+    <span><kbd>OK</kbd>παίζει</span>
+    <span><kbd>1</kbd>…<kbd>16</kbd>κατευθείαν στο κανάλι</span>
+    <span><kbd>↗</kbd>ανοίγει η επίσημη σελίδα του καναλιού</span>
+  </div>
 </div>
+<div id="grid"></div>
+<div id="numbox"></div>
+
+<div id="player">
+  <video id="v" autoplay playsinline></video>
+  <div id="spin"></div>
+  <div id="msg"></div>
+  <div id="info">
+    <span id="inum"></span><span id="iname"></span><span id="ilive">● LIVE</span>
+    <span id="iclock"></span>
+    <div id="ihint">▲ ▼ αλλαγή καναλιού &nbsp;·&nbsp; αριθμοί για κανάλι &nbsp;·&nbsp; Πίσω για τη λίστα</div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script>
+// name, stream (or LINK:url for channels that only play on their own site), accent colour, label
 var CH = [
-  ["ΣΚΑΪ", "https://skai-live-back.siliconweb.com/media/cambria4/index.m3u8"],
-  ["Star", "https://livestar.siliconweb.com/starvod/star4/star4.m3u8"],
-  ["Alpha", "https://alphatvlive2.siliconweb.com/alphatvlive/live_abr/playlist.m3u8"],
-  ["ANT1", "LINK:https://www.antenna.gr/live", "ανοίγει η σελίδα του ANT1"],
-  ["Open", "https://liveopen.siliconweb.com/openTvLive/liveopen/playlist.m3u8"],
-  ["Mega News", "https://c98db5952cb54b358365984178fb898a.msvdn.net/live/S99841657/NU0xOarAMJ5X/playlist.m3u8"],
-  ["Mega", "LINK:https://www.megatv.com/live/", "ανοίγει η σελίδα του Mega"],
-  ["ΕΡΤ News", "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTNews/default/index.m3u8"],
-  ["ERT Cosmos", "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTCosmos/default/index.m3u8"],
-  ["ΕΡΤ1 / ΕΡΤ2 / ΕΡΤ3", "LINK:https://www.ertflix.gr/", "ανοίγει το ERTFLIX"],
-  ["One Channel", "https://onechannel.siliconweb.com/one/stream/chunks.m3u8"],
-  ["Action 24", "https://actionlive.siliconweb.com/actionabr/actiontv/playlist.m3u8"],
-  ["Kontra", "https://kontralive.siliconweb.com/live/kontratv/playlist.m3u8"],
-  ["Ναυτεμπορική", "https://telmaco.ascdn.broadpeak.io/nafteboriki/default/index.m3u8"],
-  ["Alert", "https://itv.streams.ovh/ALEERT/ALEERT/playlist.m3u8"],
-  ["Blue Sky", "https://cdn5.smart-tv-data.com/bluesky/bluesky-live/playlist.m3u8"]
+  ["ΣΚΑΪ",          "https://skai-live-back.siliconweb.com/media/cambria4/index.m3u8", "#1e6bff"],
+  ["Star",          "https://livestar.siliconweb.com/starvod/star4/star4.m3u8", "#f5b400"],
+  ["Alpha",         "https://alphatvlive2.siliconweb.com/alphatvlive/live_abr/playlist.m3u8", "#e3262f"],
+  ["ANT1",          "LINK:https://www.antenna.gr/live", "#d4001a", "σελίδα του ANT1"],
+  ["Mega",          "LINK:https://www.megatv.com/live/", "#0096d6", "σελίδα του Mega"],
+  ["Open",          "https://liveopen.siliconweb.com/openTvLive/liveopen/playlist.m3u8", "#8a3ffc"],
+  ["ΕΡΤ1 · ΕΡΤ2 · ΕΡΤ3", "LINK:https://www.ertflix.gr/", "#2f6fd6", "μέσω ERTFLIX"],
+  ["ΕΡΤ News",      "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTNews/default/index.m3u8", "#2f6fd6"],
+  ["Mega News",     "https://c98db5952cb54b358365984178fb898a.msvdn.net/live/S99841657/NU0xOarAMJ5X/playlist.m3u8", "#0096d6"],
+  ["ERT Cosmos",    "https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTCosmos/default/index.m3u8", "#13a8a8"],
+  ["Action 24",     "https://actionlive.siliconweb.com/actionabr/actiontv/playlist.m3u8", "#e0312b"],
+  ["One Channel",   "https://onechannel.siliconweb.com/one/stream/chunks.m3u8", "#ff7a00"],
+  ["Kontra",        "https://kontralive.siliconweb.com/live/kontratv/playlist.m3u8", "#9aa4b2"],
+  ["Ναυτεμπορική",  "https://telmaco.ascdn.broadpeak.io/nafteboriki/default/index.m3u8", "#2a7de1"],
+  ["Alert",         "https://itv.streams.ovh/ALEERT/ALEERT/playlist.m3u8", "#ff5a1f"],
+  ["Blue Sky",      "https://cdn5.smart-tv-data.com/bluesky/bluesky-live/playlist.m3u8", "#3aa0ff"]
 ];
-var COLS = 4, grid = document.getElementById('grid'), player = document.getElementById('player');
-var v = document.getElementById('v'), bar = document.getElementById('bar'), msg = document.getElementById('msg');
-var hls = null, cur = -1, btns = [];
+var COLS = 4;
+var $ = function (id) { return document.getElementById(id); };
+var grid = $('grid'), player = $('player'), v = $('v'), msg = $('msg'), spin = $('spin'), info = $('info');
+var hls = null, cur = -1, btns = [], retries = 0, infoTimer = null, watchdog = null;
+var zapTimer = null, closedAt = 0, lastFatal = 0, dead = false;
+function now() { return new Date().getTime(); }
 
 function isLink(i) { return CH[i][1].indexOf('LINK:') === 0; }
+function rgba(hex, a) {
+  var n = parseInt(hex.slice(1), 16);
+  return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function store(k, val) { try { localStorage.setItem(k, val); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+// ---------- build tiles ----------
 for (var i = 0; i < CH.length; i++) (function (i) {
-  var b = document.createElement('button');
+  var c = CH[i], b = document.createElement('button');
   b.className = 'ch';
-  b.innerHTML = CH[i][0] + (CH[i][2] ? '<small>' + CH[i][2] + '</small>' : '');
+  b.style.background = 'linear-gradient(135deg, ' + rgba(c[2], .42) + ' 0%, #121b2e 62%, #0d1424 100%)';
+  b.innerHTML = '<span class="num">' + (i + 1) + '</span>' +
+    '<span class="name">' + c[0] + '</span>' +
+    '<span class="sub">' + (isLink(i) ? '↗ ' + c[3] : '<span class="live">●</span> LIVE') + '</span>' +
+    '<span class="bar" style="background:' + c[2] + '"></span>';
   b.onclick = function () { open(i); };
+  b.onfocus = function () {
+    // keep the highlight on our own class so it stays visible even if the page loses focus
+    for (var j = 0; j < btns.length; j++) if (btns[j] !== b) { btns[j].className = 'ch'; btns[j].style.boxShadow = ''; }
+    b.className = 'ch sel';
+    b.style.boxShadow = '0 0 2.2vw ' + rgba(c[2], .75) + ', 0 .6vh 1.6vh rgba(0,0,0,.45)';
+  };
   grid.appendChild(b); btns.push(b);
 })(i);
-btns[0].focus();
 
+// ---------- fit all tiles on one screen ----------
+function layout() {
+  var W = window.innerWidth, H = window.innerHeight;
+  var rows = Math.ceil(CH.length / COLS);
+  var m = Math.max(4, Math.round(W * 0.007));
+  // padding is 2.4vw each side; leave a few px spare so rounding never pushes the last column to a new row
+  var usableW = W - 2 * Math.ceil(W * 0.024) - 4;
+  var usableH = H - $('head').offsetHeight - Math.round(H * 0.014) - Math.round(H * 0.035);
+  var tw = Math.floor(usableW / COLS) - 2 * m;
+  var th = Math.floor(usableH / rows) - 2 * m;
+  for (var j = 0; j < btns.length; j++) {
+    btns[j].style.width = tw + 'px'; btns[j].style.height = th + 'px'; btns[j].style.margin = m + 'px';
+  }
+}
+layout();
+window.addEventListener('resize', layout);
+
+// ---------- clock ----------
+function hhmm() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function tick() { $('clock').textContent = hhmm(); $('iclock').textContent = hhmm(); }
+tick(); setInterval(tick, 15000);
+
+// ---------- player ----------
+function showMsg(t) { msg.textContent = t; msg.style.display = t ? 'block' : 'none'; }
+function showInfo(sticky) {
+  info.className = '';
+  clearTimeout(infoTimer);
+  if (!sticky) infoTimer = setTimeout(function () { info.className = 'hide'; }, 4500);
+}
 function stop() {
+  clearTimeout(watchdog);
   if (hls) { hls.destroy(); hls = null; }
-  v.pause(); v.removeAttribute('src'); v.load();
+  v.pause(); v.removeAttribute('src'); try { v.load(); } catch (e) {}
+}
+function tryPlay() {
+  var p = v.play();
+  if (p && p.catch) p.catch(function (err) {
+    if (err && err.name === 'NotAllowedError') { spin.style.display = 'none'; showMsg('Πάτα OK για να ξεκινήσει'); }
+  });
+}
+function failed() {
+  dead = true;
+  spin.style.display = 'none';
+  showMsg('Το κανάλι δεν παίζει αυτή τη στιγμή. OK για ξανά, ▲ ▼ για άλλο κανάλι.');
+  showInfo(true);
+}
+function setInfo(i) {
+  $('inum').textContent = i + 1; $('inum').style.background = CH[i][2];
+  $('iname').textContent = CH[i][0];
 }
 function open(i) {
-  if (isLink(i)) { window.location.href = CH[i][1].substring(5); return; }
+  clearTimeout(zapTimer); clearNum();
+  store('last', i);
+  if (isLink(i)) {
+    var u = CH[i][1].substring(5);
+    // from the player: replace the player's history entry so Back from that site lands on the list
+    if (player.style.display === 'block') { stop(); location.replace(u); } else { location.href = u; }
+    return;
+  }
   var wasOpen = player.style.display === 'block';
-  cur = i; stop();
-  if (!wasOpen) { try { history.pushState({ player: 1 }, ''); } catch (e) {} }
-  player.style.display = 'block'; bar.textContent = CH[i][0]; msg.textContent = 'Φορτώνει…';
+  cur = i; retries = 0; lastFatal = 0; dead = false; stop();
+  if (!wasOpen) {
+    // one same-page history entry soaks up a Back that the TV browser performs by itself;
+    // it is reused, never stacked
+    try {
+      if (history.state && history.state.player) history.replaceState({ player: 1 }, '');
+      else history.pushState({ player: 1 }, '');
+    } catch (e) {}
+    document.documentElement.className = 'playing';
+    player.style.display = 'block';
+  }
+  setInfo(i);
+  showMsg(''); spin.style.display = 'block'; showInfo(false);
   var url = CH[i][1];
   if (window.Hls && Hls.isSupported()) {
-    hls = new Hls();
-    hls.on(Hls.Events.ERROR, function (e, d) { if (d.fatal) msg.textContent = 'Το κανάλι δεν παίζει αυτή τη στιγμή. Πάτα πάνω/κάτω για άλλο.'; });
-    hls.loadSource(url); hls.attachMedia(v);
+    var h = new Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 24, maxMaxBufferLength: 30, backBufferLength: 30 });
+    hls = h;
+    h.on(Hls.Events.ERROR, function (e, d) {
+      if (h !== hls || !d.fatal) return;
+      if (now() - lastFatal > 60000) retries = 0;   // a long healthy stretch earns fresh retries
+      lastFatal = now();
+      if (retries < 2) {
+        retries++;
+        if (d.type === Hls.ErrorTypes.MEDIA_ERROR) h.recoverMediaError(); else h.startLoad();
+        return;
+      }
+      failed();
+    });
+    h.on(Hls.Events.MANIFEST_PARSED, function () { if (h === hls) tryPlay(); });
+    h.loadSource(url); h.attachMedia(v);
+  } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
+    v.src = url; tryPlay();
   } else {
-    v.src = url;
+    failed(); return;
   }
-  var p = v.play(); if (p && p.catch) p.catch(function () {});
+  watchdog = setTimeout(function () { if (v.readyState < 3) failed(); }, 25000);
 }
-v.addEventListener('playing', function () { msg.textContent = ''; });
-v.addEventListener('error', function () { if (!hls) msg.textContent = 'Το κανάλι δεν παίζει αυτή τη στιγμή. Πάτα πάνω/κάτω για άλλο.'; });
+v.addEventListener('playing', function () {
+  clearTimeout(watchdog); dead = false; spin.style.display = 'none';
+  if (msg.style.display === 'block') { showMsg(''); showInfo(false); }
+});
+v.addEventListener('waiting', function () { if (cur >= 0) spin.style.display = 'block'; });
+v.addEventListener('error', function () { if (!hls && cur >= 0) failed(); });
 
-function close() { stop(); player.style.display = 'none'; if (cur >= 0) btns[cur].focus(); cur = -1; }
+function close() {
+  clearTimeout(zapTimer); clearNum();
+  stop();
+  player.style.display = 'none';
+  document.documentElement.className = '';
+  spin.style.display = 'none'; showMsg('');
+  closedAt = now();
+  if (cur >= 0) btns[cur].focus();
+  cur = -1;
+}
+// zapping: show the next channel's name at once, load it only when the presses stop
+var lastZap = 0;
 function step(d) {
   var n = cur;
   do { n = (n + d + CH.length) % CH.length; } while (isLink(n));
-  open(n);
+  cur = n; stop(); dead = false;
+  setInfo(n); showMsg(''); spin.style.display = 'block'; showInfo(false);
+  clearTimeout(zapTimer);
+  zapTimer = setTimeout(function () { open(n); }, 450);
 }
 window.addEventListener('popstate', function () { if (player.style.display === 'block') close(); });
+window.addEventListener('pageshow', function (e) { if (e.persisted && player.style.display === 'block') close(); });
+
+// ---------- number keys: 1..16 ----------
+var numBuf = '', numTimer = null;
+function clearNum() { clearTimeout(numTimer); numBuf = ''; $('numbox').style.display = 'none'; }
+function commitNum() { var n = parseInt(numBuf, 10) - 1; clearNum(); if (n >= 0 && n < CH.length) open(n); }
+function digit(dg) {
+  numBuf = (numBuf + dg).slice(-2);
+  $('numbox').textContent = numBuf; $('numbox').style.display = 'block';
+  clearTimeout(numTimer);
+  var wait = (numBuf.length === 1 && parseInt(numBuf, 10) * 10 <= CH.length) ? 1300 : 0;
+  numTimer = setTimeout(commitNum, wait);
+}
+
+// ---------- remote control ----------
 document.addEventListener('keydown', function (e) {
   var k = e.keyCode, playing = player.style.display === 'block';
   var back = (k === 8 || k === 27 || k === 461 || k === 10009);
+  if (back && numBuf) { clearNum(); e.preventDefault(); return; }
+  // a second or held Back right after leaving a channel must not leave the page
+  if (back && !playing && (e.repeat || now() - closedAt < 900)) { closedAt = now(); e.preventDefault(); return; }
+  if (k === 13 && numBuf) { e.preventDefault(); commitNum(); return; }
+  if (k >= 48 && k <= 57) { digit(k - 48); e.preventDefault(); return; }
+  if (k >= 96 && k <= 105) { digit(k - 96); e.preventDefault(); return; }
   if (playing) {
-    if (back) { e.preventDefault(); if (history.state && history.state.player) history.back(); else close(); }
-    else if (k === 38) { step(-1); e.preventDefault(); }
-    else if (k === 40) { step(1); e.preventDefault(); }
+    if (back) { e.preventDefault(); close(); }
+    else if (k === 38 || k === 40) {
+      e.preventDefault();
+      if (e.repeat && now() - lastZap < 250) return;
+      lastZap = now(); step(k === 38 ? -1 : 1);
+    }
+    else if (k === 13) { e.preventDefault(); if (dead) open(cur); else if (v.paused) { showMsg(''); tryPlay(); } showInfo(false); }
+    else showInfo(false);
     return;
   }
   var idx = btns.indexOf(document.activeElement);
@@ -109,6 +305,10 @@ document.addEventListener('keydown', function (e) {
   if (n >= 0 && n < btns.length) btns[n].focus();
   e.preventDefault();
 });
+
+// start on the channel watched last
+var last = parseInt(load('last'), 10);
+(btns[last >= 0 && last < btns.length ? last : 0]).focus();
 </script>
 </body>
 </html>
