@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Κανάλια Live</title>
+<title>Live TV</title>
 <style>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
   body { background: #070b14; background: radial-gradient(ellipse at 50% -20%, #1b2b4d 0%, #0b1222 45%, #05080f 100%);
@@ -11,16 +11,12 @@
   ::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
   /* ---------- list ---------- */
-  #head { padding: 2.6vh 3vw 0 3vw; overflow: hidden; }
+  #head { padding: 2.6vh 3vw 1vh 3vw; overflow: hidden; }
   #brand { float: left; font-size: 2.9vw; font-weight: 700; letter-spacing: .02em; line-height: 1.1; }
   #brand b { color: #ff3b47; }
   #brand .dot { display: inline-block; width: 1.1vw; height: 1.1vw; margin: 0 .9vw .25vw 0; border-radius: 50%;
                 background: #ff3b47; box-shadow: 0 0 1vw #ff3b47; vertical-align: middle; }
   #clock { float: right; font-size: 2.6vw; font-weight: 300; line-height: 1.15; color: #dfe6ee; }
-  #help { clear: both; padding-top: .8vh; font-size: 1.15vw; color: #8d9bb0; }
-  #help span { display: inline-block; margin-right: 1.6vw; }
-  #help kbd { display: inline-block; padding: .1vw .5vw; margin-right: .35vw; border: 1px solid #3a4a64; border-radius: .35vw;
-              background: #131d31; color: #e9eef5; font-family: inherit; font-size: 1vw; }
   #grid { padding: 1.4vh 2.4vw 0 2.4vw; }
   .ch { position: relative; float: left; overflow: hidden; padding: 0; border: .22vw solid rgba(255,255,255,.08);
         border-radius: 1vw; color: #f2f5f9; cursor: pointer; font-family: inherit; text-align: left;
@@ -47,7 +43,6 @@
   #iname { font-size: 2.6vw; font-weight: 700; vertical-align: middle; }
   #ilive { margin-left: 1.4vw; font-size: 1.3vw; font-weight: 700; color: #ff5560; letter-spacing: .06em; vertical-align: middle; }
   #iclock { float: right; font-size: 2.2vw; font-weight: 300; line-height: 3.4vw; }
-  #ihint { margin-top: 1vh; font-size: 1.1vw; color: #b5c0cd; }
   #msg { display: none; position: absolute; left: 10%; right: 10%; top: 42%; text-align: center; font-size: 2vw; color: #ffd866;
          text-shadow: 0 0 1vw #000; }
   #spin { display: none; position: absolute; left: 50%; top: 50%; width: 5vw; height: 5vw; margin: -2.5vw 0 0 -2.5vw;
@@ -59,14 +54,8 @@
 </head>
 <body>
 <div id="head">
-  <div id="brand"><span class="dot"></span>Κανάλια <b>Live</b></div>
+  <div id="brand"><span class="dot"></span><b>Live</b> TV</div>
   <div id="clock"></div>
-  <div id="help">
-    <span><kbd>◀</kbd><kbd>▶</kbd><kbd>▲</kbd><kbd>▼</kbd>διάλεξε</span>
-    <span><kbd>OK</kbd>παίζει</span>
-    <span><kbd>1</kbd>…<kbd>16</kbd>κατευθείαν στο κανάλι</span>
-    <span><kbd>↗</kbd>ανοίγει η επίσημη σελίδα του καναλιού</span>
-  </div>
 </div>
 <div id="grid"></div>
 <div id="numbox"></div>
@@ -78,7 +67,6 @@
   <div id="info">
     <span id="inum"></span><span id="iname"></span><span id="ilive">● LIVE</span>
     <span id="iclock"></span>
-    <div id="ihint">▲ ▼ αλλαγή καναλιού &nbsp;·&nbsp; αριθμοί για κανάλι &nbsp;·&nbsp; Πίσω για τη λίστα</div>
   </div>
 </div>
 
