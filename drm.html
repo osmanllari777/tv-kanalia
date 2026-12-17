@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Έλεγχος DRM</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1220; color: #fff; font-family: Arial, Helvetica, sans-serif; }
+  body { display: flex; flex-direction: column; justify-content: center; padding: 0 6vw; box-sizing: border-box; }
+  h1 { font-size: 4.4vw; margin: 0 0 3vh; }
+  .row { font-size: 3.6vw; margin: 1.2vh 0; }
+  .yes { color: #3ddc84; font-weight: bold; }
+  .no { color: #ff5a5a; font-weight: bold; }
+  .wait { color: #9aa4b2; }
+  #verdict { font-size: 3vw; margin-top: 4vh; line-height: 1.35; }
+  #ua { font-size: 1.3vw; color: #9aa4b2; margin-top: 5vh; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Έλεγχος: παίζει η τηλεόραση βίντεο με DRM;</h1>
+<div class="row">Widevine: <span id="wv" class="wait">έλεγχος…</span></div>
+<div class="row">PlayReady: <span id="pr" class="wait">έλεγχος…</span></div>
+<div class="row">EME (βασική υποστήριξη): <span id="ck" class="wait">έλεγχος…</span></div>
+<div id="verdict"></div>
+<div id="ua"></div>
+<script>
+// Asks the browser which DRM systems it can use (the Encrypted Media Extensions API). Nothing is played or sent anywhere.
+document.getElementById('ua').textContent = navigator.userAgent;
+var CONFIGS = [
+  { initDataTypes: ['cenc'], videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"' }], audioCapabilities: [{ contentType: 'audio/mp4; codecs="mp4a.40.2"' }] },
+  { initDataTypes: ['cenc'], videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.4d401f"' }] }
+];
+function check(systems) {
+  if (!navigator.requestMediaKeySystemAccess) return Promise.resolve(false);
+  var i = 0;
+  function next() {
+    if (i >= systems.length) return Promise.resolve(false);
+    var ks = systems[i++];
+    return navigator.requestMediaKeySystemAccess(ks, CONFIGS).then(function () { return ks; }, next);
+  }
+  return next();
+}
+function show(id, r) {
+  var el = document.getElementById(id);
+  el.className = r ? 'yes' : 'no';
+  el.textContent = r ? 'ΝΑΙ (' + r + ')' : 'ΟΧΙ';
+  return r;
+}
+Promise.all([
+  check(['com.widevine.alpha']).then(function (r) { return show('wv', r); }),
+  check(['com.microsoft.playready.recommendation', 'com.microsoft.playready', 'com.youtube.playready']).then(function (r) { return show('pr', r); }),
+  check(['org.w3.clearkey']).then(function (r) { return show('ck', r); })
+]).then(function (r) {
+  document.getElementById('verdict').innerHTML = (r[0] || r[1])
+    ? '<span class="yes">Η τηλεόραση έχει DRM.</span> Ο ΣΚΑΪ μπορεί να παίξει από τη σελίδα του.'
+    : '<span class="no">Η τηλεόραση δεν έχει DRM στον browser.</span> Ο ΣΚΑΪ δεν μπορεί να παίξει από τη σελίδα του σε αυτή την τηλεόραση.';
+}, function () {
+  document.getElementById('verdict').textContent = 'Ο έλεγχος δεν ολοκληρώθηκε.';
+});
+</script>
+</body>
+</html>
