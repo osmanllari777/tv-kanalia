@@ -74,9 +74,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script>
-// name, stream (or LINK:url for channels that only play on their own site), accent colour, label
+// name, stream (or LINK:url for channels that only play on their own site), accent colour, label,
+// and optionally the channel's own live page, used when its stream is off the air
 var CH = [
-  ["ΣΚΑΪ",          "https://skai-live-back.siliconweb.com/media/cambria4/index.m3u8", "#1e6bff"],
+  ["ΣΚΑΪ",          "https://skai-live-back.siliconweb.com/media/cambria4/index.m3u8", "#1e6bff", null, "https://www.skai.gr/tv/live"],
   ["Star",          "https://livestar.siliconweb.com/starvod/star4/star4.m3u8", "#f5b400"],
   ["Alpha",         "https://alphatvlive2.siliconweb.com/alphatvlive/live_abr/playlist.m3u8", "#e3262f"],
   ["ANT1",          "LINK:https://www.antenna.gr/live", "#d4001a", "σελίδα του ANT1"],
@@ -107,7 +108,7 @@ var COLS = 4; while (Math.ceil(CH.length / COLS) > 4) COLS++;
 var $ = function (id) { return document.getElementById(id); };
 var grid = $('grid'), player = $('player'), v = $('v'), msg = $('msg'), spin = $('spin'), info = $('info');
 var hls = null, cur = -1, btns = [], retries = 0, infoTimer = null, watchdog = null;
-var zapTimer = null, closedAt = 0, lastFatal = 0, dead = false;
+var zapTimer = null, closedAt = 0, lastFatal = 0, dead = false, offPage = null, played = false, leaving = false;
 function now() { return new Date().getTime(); }
 
 function isLink(i) { return CH[i][1].indexOf('LINK:') === 0; }
@@ -176,6 +177,7 @@ function showInfo(sticky) {
 function stop() {
   clearTimeout(watchdog);
   if (hls) { hls.destroy(); hls = null; }
+  v.onloadedmetadata = null;
   v.pause(); v.removeAttribute('src'); try { v.load(); } catch (e) {}
 }
 function tryPlay() {
@@ -185,16 +187,36 @@ function tryPlay() {
   });
 }
 function failed() {
-  dead = true;
+  dead = true; offPage = CH[cur][4] || null;
   spin.style.display = 'none';
-  showMsg('Το κανάλι δεν παίζει αυτή τη στιγμή. OK για ξανά, ▲ ▼ για άλλο κανάλι.');
+  showMsg(offPage ? 'Το κανάλι δεν παίζει εδώ αυτή τη στιγμή. OK για τη σελίδα του ' + CH[cur][0] + ', ▲ ▼ για άλλο κανάλι.'
+                  : 'Το κανάλι δεν παίζει αυτή τη στιγμή. OK για ξανά, ▲ ▼ για άλλο κανάλι.');
+  showInfo(true);
+}
+// leave for the channel's own live page; replacing the player's history entry keeps Back from there landing on the list.
+// Until that page arrives the remote is ignored, so no other channel starts meanwhile.
+function toPage(u) {
+  if (leaving) return;
+  leaving = true; stop();
+  spin.style.display = 'none'; showMsg('Άνοιγμα της σελίδας του ' + CH[cur][0] + '…'); showInfo(true);
+  location.replace(u);
+}
+// the stream answered with a finished recording (a live channel's playlist that has ended), not the channel:
+// never replay that. Opened on purpose: go to the channel's own page if it has one. Reached by zapping: say so.
+function offAir(zapped) {
+  var page = CH[cur][4];
+  stop(); dead = true; offPage = page || null;
+  if (page && !zapped) { toPage(page); return; }
+  spin.style.display = 'none';
+  showMsg(page ? 'Ο ' + CH[cur][0] + ' δεν παίζει εδώ ζωντανά αυτή τη στιγμή. OK για τη σελίδα του, ▲ ▼ για άλλο κανάλι.'
+               : 'Το κανάλι δεν εκπέμπει ζωντανά αυτή τη στιγμή. ▲ ▼ για άλλο κανάλι.');
   showInfo(true);
 }
 function setInfo(i) {
   $('inum').textContent = i + 1; $('inum').style.background = CH[i][2];
   $('iname').textContent = CH[i][0];
 }
-function open(i) {
+function open(i, zapped) {
   clearTimeout(zapTimer); clearNum();
   store('last', i);
   if (isLink(i)) {
@@ -204,7 +226,7 @@ function open(i) {
     return;
   }
   var wasOpen = player.style.display === 'block';
-  cur = i; retries = 0; lastFatal = 0; dead = false; stop();
+  cur = i; retries = 0; lastFatal = 0; dead = false; offPage = null; played = false; stop();
   if (!wasOpen) {
     // one same-page history entry soaks up a Back that the TV browser performs by itself;
     // it is reused, never stacked
@@ -233,23 +255,34 @@ function open(i) {
       failed();
     });
     h.on(Hls.Events.MANIFEST_PARSED, function () { if (h === hls) tryPlay(); });
+    // a playlist that has ended before anything played is a recording, not the channel;
+    // one that ends while we watch plays out what is loaded and then says so ('ended' below)
+    h.on(Hls.Events.LEVEL_LOADED, function (e, d) {
+      if (h !== hls || played || !d.details || d.details.live) return;
+      h.stopLoad();
+      setTimeout(function () { if (h === hls) offAir(zapped); }, 0);
+    });
     h.loadSource(url); h.attachMedia(v);
   } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
     v.src = url; tryPlay();
+    // the TV's own player: a live stream has no end, a finished recording has a duration
+    v.onloadedmetadata = function () { if (!hls && cur === i && isFinite(v.duration) && v.duration > 0) offAir(zapped); };
   } else {
     failed(); return;
   }
   watchdog = setTimeout(function () { if (v.readyState < 3) failed(); }, 45000);   // some channels (Omega) take ~20 s to start
 }
 v.addEventListener('playing', function () {
-  clearTimeout(watchdog); dead = false; spin.style.display = 'none';
+  clearTimeout(watchdog); dead = false; played = true; spin.style.display = 'none';
   if (msg.style.display === 'block') { showMsg(''); showInfo(false); }
 });
 v.addEventListener('waiting', function () { if (cur >= 0) spin.style.display = 'block'; });
 v.addEventListener('error', function () { if (!hls && cur >= 0) failed(); });
+// a live channel never ends; if its stream stops while we watch, never jump away by itself
+v.addEventListener('ended', function () { if (cur >= 0 && player.style.display === 'block' && !leaving) offAir(true); });
 
 function close() {
-  clearTimeout(zapTimer); clearNum();
+  clearTimeout(zapTimer); clearNum(); leaving = false;
   stop();
   player.style.display = 'none';
   document.documentElement.className = '';
@@ -266,10 +299,10 @@ function step(d) {
   cur = n; stop(); dead = false;
   setInfo(n); showMsg(''); spin.style.display = 'block'; showInfo(false);
   clearTimeout(zapTimer);
-  zapTimer = setTimeout(function () { open(n); }, 450);
+  zapTimer = setTimeout(function () { open(n, true); }, 450);
 }
 window.addEventListener('popstate', function () { if (player.style.display === 'block') close(); });
-window.addEventListener('pageshow', function (e) { if (e.persisted && player.style.display === 'block') close(); });
+window.addEventListener('pageshow', function (e) { leaving = false; if (e.persisted && player.style.display === 'block') close(); });
 
 // ---------- number keys: 1..16 ----------
 var numBuf = '', numTimer = null;
@@ -287,6 +320,9 @@ function digit(dg) {
 document.addEventListener('keydown', function (e) {
   var k = e.keyCode, playing = player.style.display === 'block';
   var back = (k === 8 || k === 27 || k === 461 || k === 10009);
+  // on the way to a channel's own page: that trip cannot be called back reliably, so every key waits for it
+  // (Back from that page returns to the list)
+  if (leaving) { e.preventDefault(); return; }
   if (back && numBuf) { clearNum(); e.preventDefault(); return; }
   // a second or held Back right after leaving a channel must not leave the page
   if (back && !playing && (e.repeat || now() - closedAt < 900)) { closedAt = now(); e.preventDefault(); return; }
@@ -300,7 +336,7 @@ document.addEventListener('keydown', function (e) {
       if (e.repeat && now() - lastZap < 250) return;
       lastZap = now(); step(k === 38 ? -1 : 1);
     }
-    else if (k === 13) { e.preventDefault(); if (dead) open(cur); else if (v.paused) { showMsg(''); tryPlay(); } showInfo(false); }
+    else if (k === 13) { e.preventDefault(); if (dead && offPage) { toPage(offPage); return; } if (dead) open(cur); else if (v.paused) { showMsg(''); tryPlay(); } showInfo(false); }
     else showInfo(false);
     return;
   }
