@@ -11,26 +11,31 @@
   ::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
   /* ---------- list ---------- */
-  #head { padding: 2.6vh 3vw 1vh 3vw; overflow: hidden; }
-  #brand { float: left; font-size: 2.9vw; font-weight: 700; letter-spacing: .02em; line-height: 1.1; }
+  #head { padding: 1.8vh 3vw .6vh 3vw; overflow: hidden; }
+  #brand { float: left; font-size: 2.4vw; font-weight: 700; letter-spacing: .02em; line-height: 1.1; }
   #brand b { color: #ff3b47; }
-  #brand .dot { display: inline-block; width: 1.1vw; height: 1.1vw; margin: 0 .9vw .25vw 0; border-radius: 50%;
+  #brand .dot { display: inline-block; width: .9vw; height: .9vw; margin: 0 .8vw .2vw 0; border-radius: 50%;
                 background: #ff3b47; box-shadow: 0 0 1vw #ff3b47; vertical-align: middle; }
-  #clock { float: right; font-size: 2.6vw; font-weight: 300; line-height: 1.15; color: #dfe6ee; }
-  #grid { padding: 1.4vh 2.4vw 0 2.4vw; }
-  .ch { position: relative; float: left; overflow: hidden; padding: 0; border: .22vw solid rgba(255,255,255,.08);
-        border-radius: 1vw; color: #f2f5f9; cursor: pointer; font-family: inherit; text-align: left;
-        box-shadow: 0 .6vh 1.6vh rgba(0,0,0,.45); -webkit-transition: -webkit-transform .12s, transform .12s, border-color .12s;
+  #clock { float: right; font-size: 2.2vw; font-weight: 300; line-height: 1.2; color: #dfe6ee; }
+  #grid { padding: .8vh 2.4vw 0 2.4vw; }
+  /* one card per channel: who it is on the left, what is on now and next on the right.
+     Card text is sized in em; layout() sets each card's font-size from its height, so any number of rows fits */
+  .ch { position: relative; float: left; overflow: hidden; padding: 0; border: .16vw solid rgba(255,255,255,.08);
+        border-radius: .8vw; color: #f2f5f9; cursor: pointer; font-family: inherit; text-align: left;
+        box-shadow: 0 .4vh 1.2vh rgba(0,0,0,.45); -webkit-transition: -webkit-transform .12s, transform .12s, border-color .12s;
         transition: transform .12s, border-color .12s, box-shadow .12s; }
-  .ch:focus, .ch.sel { outline: none; border-color: #ffffff; -webkit-transform: scale(1.06); transform: scale(1.06); z-index: 2; }
-  /* tile text is sized in em; layout() sets each tile's font-size from its width, so any number of columns fits */
-  .ch .num { position: absolute; left: 1.1em; top: .85em; font-size: 1.15em; font-weight: 700; color: rgba(255,255,255,.55); }
-  .ch .name { position: absolute; left: .5em; right: .5em; top: 34%; font-size: 2.2em; font-weight: 700; line-height: 1.1;
-              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ch .sub { position: absolute; left: 1.1em; right: 1em; bottom: 1.1em; font-size: 1.15em; font-weight: 600; letter-spacing: .04em; color: #c9d3df;
-             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ch .sub .live { color: #ff5560; }
-  .ch .bar { position: absolute; left: 0; right: 0; bottom: 0; height: .45vw; }
+  .ch:focus, .ch.sel { outline: none; border-color: #ffffff; -webkit-transform: scale(1.035); transform: scale(1.035); z-index: 2; }
+  .ch span { position: absolute; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ch .acc { left: 0; top: 0; bottom: 0; width: .4em; }
+  .ch .num { left: 1.35em; top: .5em; font-size: .9em; font-weight: 700; color: rgba(255,255,255,.55); }
+  .ch .name { left: .8em; right: 61.5%; top: 50%; margin-top: -.64em; font-size: 1.5em; font-weight: 700; line-height: 1.25; }
+  .ch .tag { left: 1.45em; right: 61.5%; bottom: .7em; font-size: .82em; font-weight: 600; letter-spacing: .03em; color: #c9d3df; }
+  .ch .tag .live { position: static; color: #ff5560; }
+  .ch .now { left: 39.5%; right: .8em; top: .42em; font-size: 1.3em; font-weight: 600; line-height: 1.25; }
+  .ch .now.dim { font-weight: 400; color: #aab6c5; }
+  .ch .pbar { left: 39.5%; right: 1.1em; top: 50%; margin-top: -.02em; height: .2em; border-radius: 1em; background: rgba(255,255,255,.14); }
+  .ch .pbar i { display: block; width: 0; height: 100%; border-radius: 1em; }
+  .ch .next { left: 39.5%; right: 1em; bottom: .62em; font-size: 1em; color: #aab6c5; }
   #numbox { display: none; position: fixed; right: 3vw; top: 3vh; z-index: 30; padding: .6vw 1.6vw; border-radius: 1vw;
             background: rgba(10,16,28,.88); border: .2vw solid #ffffff; font-size: 4vw; font-weight: 700; }
 
@@ -45,6 +50,24 @@
   #iname { font-size: 2.6vw; font-weight: 700; vertical-align: middle; }
   #ilive { margin-left: 1.4vw; font-size: 1.3vw; font-weight: 700; color: #ff5560; letter-spacing: .06em; vertical-align: middle; }
   #iclock { float: right; font-size: 2.2vw; font-weight: 300; line-height: 3.4vw; }
+  #iprog { margin-top: 1.1vh; font-size: 1.7vw; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #inow { font-weight: 600; }
+  #inext { margin-left: 2.2vw; color: #b9c4d2; }
+  /* the guide that slides in beside the picture: every channel with what is on now and next */
+  #side { display: none; position: absolute; right: 0; top: 0; bottom: 0; width: 42vw; overflow: hidden;
+          background: linear-gradient(to right, rgba(5,8,15,0) 0%, rgba(5,8,15,.9) 16%, rgba(5,8,15,.96) 100%); }
+  #slist { position: absolute; left: 7.5vw; right: 1.4vw; top: 0; -webkit-transition: -webkit-transform .15s; transition: transform .15s; }
+  .srow { position: relative; height: 10.4vh; margin: .6vh 0; overflow: hidden; border: .16vw solid transparent; border-radius: .8vw;
+          box-sizing: border-box; cursor: pointer; }
+  .srow.sel { border-color: #ffffff; background: rgba(255,255,255,.1); }
+  .srow.on .sname { color: #ff8a92; }
+  .srow span { position: absolute; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .srow .snum { left: .8vw; top: 1.1vh; width: 2.6vw; padding: .15vw 0; border-radius: .45vw; text-align: center; font-size: 1.25vw; font-weight: 700; }
+  .srow .sname { left: 4.4vw; right: 1vw; top: .6vh; font-size: 1.55vw; font-weight: 700; line-height: 1.25; }
+  .srow .snow { left: 4.4vw; right: 1vw; top: 3.95vh; font-size: 1.3vw; line-height: 1.25; }
+  .srow .snow.dim { color: #aab6c5; }
+  .srow .snext { left: 4.4vw; right: 1vw; top: 7vh; font-size: 1.05vw; line-height: 1.25; color: #aab6c5; }
+  .srow .sbar { left: 0; bottom: 0; height: .35vh; width: 0; }
   #msg { display: none; position: absolute; left: 10%; right: 10%; top: 42%; text-align: center; font-size: 2vw; color: #ffd866;
          text-shadow: 0 0 1vw #000; }
   #spin { display: none; position: absolute; left: 50%; top: 50%; width: 5vw; height: 5vw; margin: -2.5vw 0 0 -2.5vw;
@@ -69,13 +92,17 @@
   <div id="info">
     <span id="inum"></span><span id="iname"></span><span id="ilive">● LIVE</span>
     <span id="iclock"></span>
+    <div id="iprog"><span id="inow"></span><span id="inext"></span></div>
   </div>
+  <div id="side"><div id="slist"></div></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script>
 // name, stream (or LINK:url for channels that only play on their own site), accent colour, label,
-// and optionally the channel's own live page, used when its stream is off the air
+// optionally the channel's own live page (used when its stream is off the air),
+// and optionally what the channel shows, for channels without a programme guide.
+// The name is also the channel's key in the programme guide (tools/build-epg.js).
 var CH = [
   ["ΣΚΑΪ",          "https://skai-live-back.siliconweb.com/media/cambria4/index.m3u8", "#1e6bff", null, "https://www.skai.gr/tv/live"],
   ["Star",          "https://livestar.siliconweb.com/starvod/star4/star4.m3u8", "#f5b400"],
@@ -96,15 +123,15 @@ var CH = [
   ["Omega",         "https://l1.cloudskep.com/omegatv/omcy/playlist.m3u8", "#ff7a1a", "Κύπρος"],
   ["Sigma",         "https://sl2.sigmatv.com/hls/live.m3u8", "#e5243b", "Κύπρος"],
   // official free channels from the rights holders (Lionsgate, AMC, Hallmark, BBC Studios, Sinclair), in English
-  ["MovieSphere",   "https://moviesphereuk-samsunguk.amagi.tv/playlist.m3u8", "#6c4cf0", "ταινίες · EN"],
-  ["AMC Thrillers", "https://amc-rushbyamc-1-us.vizio.wurl.tv/playlist.m3u8", "#b3261e", "ταινίες · EN"],
-  ["Hallmark Movies", "https://dbrb49pjoymg4.cloudfront.net/v1/master/3fec3e5cac39a52b2132f9c66c83dae043dc17d4/prod_default_xumo-ams-aws/master.m3u8?ads.xumo_channelId=99991709", "#b0307a", "ταινίες · EN"],
-  ["BBC Drama",     "https://linear-938.frequency.stream/mt/vizio/938/hls/master/playlist.m3u8", "#4a90d9", "σειρές · EN"],
-  ["Charge!",       "https://fast-channels.sinclairstoryline.com/CHARGE/index.m3u8", "#ff3d00", "σειρές · EN"],
-  ["Walking Dead",  "https://amc-twdfanexperience-1-us.vizio.wurl.tv/playlist.m3u8", "#7a8f3a", "σειρές · EN"]
+  ["MovieSphere",   "https://moviesphereuk-samsunguk.amagi.tv/playlist.m3u8", "#6c4cf0", "ταινίες · EN", null, "Γνωστές ταινίες"],
+  ["AMC Thrillers", "https://amc-rushbyamc-1-us.vizio.wurl.tv/playlist.m3u8", "#b3261e", "ταινίες · EN", null, "Θρίλερ και ταινίες τρόμου"],
+  ["Hallmark",      "https://dbrb49pjoymg4.cloudfront.net/v1/master/3fec3e5cac39a52b2132f9c66c83dae043dc17d4/prod_default_xumo-ams-aws/master.m3u8?ads.xumo_channelId=99991709", "#b0307a", "ταινίες · EN", null, "Ρομαντικές ταινίες"],
+  ["BBC Drama",     "https://linear-938.frequency.stream/mt/vizio/938/hls/master/playlist.m3u8", "#4a90d9", "σειρές · EN", null, "Βρετανικές σειρές"],
+  ["Charge!",       "https://fast-channels.sinclairstoryline.com/CHARGE/index.m3u8", "#ff3d00", "σειρές · EN", null, "CSI, Criminal Minds"],
+  ["Walking Dead",  "https://amc-twdfanexperience-1-us.vizio.wurl.tv/playlist.m3u8", "#7a8f3a", "σειρές · EN", null, "The Walking Dead όλη μέρα"]
 ];
-// columns grow with the channel count so everything stays on one screen in at most 4 rows
-var COLS = 4; while (Math.ceil(CH.length / COLS) > 4) COLS++;
+// columns grow with the channel count so everything stays on one screen in at most 8 rows
+var COLS = 3; while (Math.ceil(CH.length / COLS) > 8) COLS++;
 var $ = function (id) { return document.getElementById(id); };
 var grid = $('grid'), player = $('player'), v = $('v'), msg = $('msg'), spin = $('spin'), info = $('info');
 var hls = null, cur = -1, btns = [], retries = 0, infoTimer = null, watchdog = null;
@@ -130,37 +157,95 @@ function mark(n) {
 }
 function pick(n) { try { btns[n].focus(); } catch (e) {} mark(n); }
 
-// ---------- build tiles ----------
+// ---------- build the cards ----------
+var cards = [];   // per channel: the parts of its card that the programme guide fills in
 for (var i = 0; i < CH.length; i++) (function (i) {
   var c = CH[i], b = document.createElement('button');
   b.className = 'ch';
-  b.style.background = 'linear-gradient(135deg, ' + rgba(c[2], .42) + ' 0%, #121b2e 62%, #0d1424 100%)';
-  b.innerHTML = '<span class="num">' + (i + 1) + '</span>' +
+  b.style.background = 'linear-gradient(100deg, ' + rgba(c[2], .4) + ' 0%, #121b2e 40%, #0d1424 100%)';
+  b.innerHTML = '<span class="acc" style="background:' + c[2] + '"></span>' +
+    '<span class="num">' + (i + 1) + '</span>' +
     '<span class="name">' + c[0] + '</span>' +
-    '<span class="sub">' + (isLink(i) ? '↗ ' + c[3] : '<span class="live">●</span> LIVE' + (c[3] ? ' · ' + c[3] : '')) + '</span>' +
-    '<span class="bar" style="background:' + c[2] + '"></span>';
+    '<span class="tag">' + (isLink(i) ? '↗ ' + c[3] : '<span class="live">●</span> LIVE' + (c[3] ? ' · ' + c[3] : '')) + '</span>' +
+    '<span class="now"></span><span class="pbar"><i style="background:' + c[2] + '"></i></span><span class="next"></span>';
   b.onclick = function () { open(i); };
   b.onfocus = function () { mark(i); };
   grid.appendChild(b); btns.push(b);
+  var sp = b.getElementsByTagName('span');
+  cards.push({ now: sp[sp.length - 3], pbar: sp[sp.length - 2], fill: b.getElementsByTagName('i')[0], next: sp[sp.length - 1] });
 })(i);
 
-// ---------- fit all tiles on one screen ----------
+// ---------- fit all cards on one screen ----------
 function layout() {
   var W = window.innerWidth, H = window.innerHeight;
   var rows = Math.ceil(CH.length / COLS);
-  var m = Math.max(4, Math.round(W * 0.007));
+  var mx = Math.max(3, Math.round(W * 0.005)), my = Math.max(2, Math.round(H * 0.006));
   // padding is 2.4vw each side; leave a few px spare so rounding never pushes the last column to a new row
   var usableW = W - 2 * Math.ceil(W * 0.024) - 4;
-  var usableH = H - $('head').offsetHeight - Math.round(H * 0.014) - Math.round(H * 0.035);
-  var tw = Math.floor(usableW / COLS) - 2 * m;
-  var th = Math.floor(usableH / rows) - 2 * m;
+  var usableH = H - $('head').offsetHeight - Math.round(H * 0.008) - Math.round(H * 0.025);
+  var tw = Math.floor(usableW / COLS) - 2 * mx;
+  var th = Math.floor(usableH / rows) - 2 * my;
+  var f = Math.max(8, Math.min(th / 5.6, tw / 27)).toFixed(1) + 'px';
   for (var j = 0; j < btns.length; j++) {
-    btns[j].style.width = tw + 'px'; btns[j].style.height = th + 'px'; btns[j].style.margin = m + 'px';
-    btns[j].style.fontSize = Math.max(10, Math.round(Math.min(tw * 0.045, th * 0.105))) + 'px';
+    btns[j].style.width = tw + 'px'; btns[j].style.height = th + 'px'; btns[j].style.margin = my + 'px ' + mx + 'px';
+    btns[j].style.fontSize = f;
   }
 }
 layout();
 window.addEventListener('resize', layout);
+
+// ---------- programme guide ----------
+// epg.json is rebuilt every two hours by the "Programme guide" workflow and kept on the repository's epg branch:
+// { ch: { channel name: [[start, stop, title], ...] } } with times in minutes since 1970 (UTC)
+var EPG_URL = 'https://raw.githubusercontent.com/osmanllari777/tv-kanalia/epg/epg.json';
+var EPG = {};
+function hm(min) { var d = new Date(min * 60000); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+// what is on now (a), what comes next (b) and how far through the current programme we are
+function prog(i) {
+  var L = EPG[CH[i][0]], m = now() / 60000, a = null, b = null;
+  if (!L) return null;
+  for (var k = 0; k < L.length; k++) {
+    if (L[k][0] <= m && m < L[k][1]) { a = L[k]; b = L[k + 1] || null; break; }
+    if (L[k][0] > m) { b = L[k]; break; }
+  }
+  if (!a && !b) return null;
+  return { a: a, b: b, pct: a ? Math.max(0, Math.min(100, (m - a[0]) * 100 / (a[1] - a[0]))) : 0 };
+}
+function nextText(p) { return p && p.b ? hm(p.b[0]) + '  ' + p.b[2] : ''; }
+// titles come from outside, so they only ever go in as text
+function paint() {
+  for (var i = 0; i < CH.length; i++) {
+    var p = prog(i), on = p && p.a, about = CH[i][5] || '', c = cards[i], r = srows[i];
+    c.now.textContent = on ? p.a[2] : about; c.now.className = on ? 'now' : 'now dim';
+    c.pbar.style.display = on ? '' : 'none'; c.fill.style.width = (on ? p.pct : 0) + '%';
+    c.next.textContent = nextText(p);
+    r.now.textContent = on ? p.a[2] : about; r.now.className = on ? 'snow' : 'snow dim';
+    r.bar.style.width = (on ? p.pct : 0) + '%';
+    r.next.textContent = nextText(p);
+  }
+  if (cur >= 0) paintInfo(cur);
+}
+function paintInfo(i) {
+  var p = prog(i);
+  $('inow').textContent = p && p.a ? p.a[2] + '  ·  έως ' + hm(p.a[1]) : (CH[i][5] || '');
+  $('inext').textContent = p && p.b ? 'Μετά: ' + p.b[2] : '';
+}
+function useEpg(txt, keep) {
+  try {
+    var j = JSON.parse(txt);
+    if (!j || !j.ch) return;
+    EPG = j.ch; if (keep) store('epg', txt);
+    paint();
+  } catch (e) {}
+}
+function loadEpg() {
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', EPG_URL + '?t=' + Math.floor(now() / 600000), true);
+    x.onload = function () { if (x.status === 200) useEpg(x.responseText, true); };
+    x.send();
+  } catch (e) {}
+}
 
 // ---------- clock ----------
 function hhmm() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
@@ -172,7 +257,7 @@ function showMsg(t) { msg.textContent = t; msg.style.display = t ? 'block' : 'no
 function showInfo(sticky) {
   info.className = '';
   clearTimeout(infoTimer);
-  if (!sticky) infoTimer = setTimeout(function () { info.className = 'hide'; }, 4500);
+  if (!sticky) infoTimer = setTimeout(function () { info.className = 'hide'; }, 6000);
 }
 function stop() {
   clearTimeout(watchdog);
@@ -215,9 +300,10 @@ function offAir(zapped) {
 function setInfo(i) {
   $('inum').textContent = i + 1; $('inum').style.background = CH[i][2];
   $('iname').textContent = CH[i][0];
+  paintInfo(i);
 }
 function open(i, zapped) {
-  clearTimeout(zapTimer); clearNum();
+  clearTimeout(zapTimer); clearNum(); closeSide();
   store('last', i);
   if (isLink(i)) {
     var u = CH[i][1].substring(5);
@@ -282,7 +368,7 @@ v.addEventListener('error', function () { if (!hls && cur >= 0) failed(); });
 v.addEventListener('ended', function () { if (cur >= 0 && player.style.display === 'block' && !leaving) offAir(true); });
 
 function close() {
-  clearTimeout(zapTimer); clearNum(); leaving = false;
+  clearTimeout(zapTimer); clearNum(); closeSide(); leaving = false;
   stop();
   player.style.display = 'none';
   document.documentElement.className = '';
@@ -301,8 +387,50 @@ function step(d) {
   clearTimeout(zapTimer);
   zapTimer = setTimeout(function () { open(n, true); }, 450);
 }
-window.addEventListener('popstate', function () { if (player.style.display === 'block') close(); });
+window.addEventListener('popstate', function () {
+  if (player.style.display !== 'block') return;
+  // a Back that only closed the side guide must not close the channel too: put the player's history entry back
+  if (sideOpen || now() - sideBackAt < 700) { closeSide(); try { history.pushState({ player: 1 }, ''); } catch (e) {} return; }
+  close();
+});
 window.addEventListener('pageshow', function (e) { leaving = false; if (e.persisted && player.style.display === 'block') close(); });
+
+// ---------- side guide: all channels with now and next, beside the picture ----------
+var srows = [], sideOpen = false, sideSel = 0, sideTimer = null, sideBackAt = 0;
+for (var i = 0; i < CH.length; i++) (function (i) {
+  var c = CH[i], r = document.createElement('div');
+  r.className = 'srow';
+  r.innerHTML = '<span class="snum" style="background:' + c[2] + '">' + (i + 1) + '</span><span class="sname">' + c[0] + '</span>' +
+    '<span class="snow"></span><span class="snext"></span><span class="sbar" style="background:' + c[2] + '"></span>';
+  r.onclick = function () { sideSel = i; chooseSide(); };
+  $('slist').appendChild(r);
+  var sp = r.getElementsByTagName('span');
+  srows.push({ el: r, now: sp[2], next: sp[3], bar: sp[4] });
+})(i);
+function drawSide() {
+  for (var j = 0; j < srows.length; j++) srows[j].el.className = 'srow' + (j === sideSel ? ' sel' : '') + (j === cur ? ' on' : '');
+  // keep the highlighted row in the middle of the screen where the list allows it
+  var el = srows[sideSel].el, H = window.innerHeight, list = $('slist');
+  var top = el.offsetTop - (H - el.offsetHeight) / 2;
+  top = Math.max(0, Math.min(top, list.offsetHeight - H));
+  list.style.webkitTransform = list.style.transform = 'translateY(' + (-Math.round(top)) + 'px)';
+}
+function bumpSide() { clearTimeout(sideTimer); sideTimer = setTimeout(function () { closeSide(); }, 20000); }
+function openSide() {
+  sideOpen = true; sideSel = cur >= 0 ? cur : 0;
+  clearTimeout(infoTimer); info.className = 'hide';
+  $('side').style.display = 'block'; paint(); drawSide(); bumpSide();
+}
+function closeSide(byBack) {
+  if (!sideOpen) return;
+  sideOpen = false; clearTimeout(sideTimer); $('side').style.display = 'none';
+  if (byBack) sideBackAt = now();
+}
+function chooseSide() {
+  var n = sideSel, same = (n === cur && !dead);
+  closeSide();
+  if (same) showInfo(false); else open(n);
+}
 
 // ---------- number keys: 1..16 ----------
 var numBuf = '', numTimer = null;
@@ -329,8 +457,16 @@ document.addEventListener('keydown', function (e) {
   if (k === 13 && numBuf) { e.preventDefault(); commitNum(); return; }
   if (k >= 48 && k <= 57) { digit(k - 48); e.preventDefault(); return; }
   if (k >= 96 && k <= 105) { digit(k - 96); e.preventDefault(); return; }
+  if (playing && sideOpen) {
+    e.preventDefault(); bumpSide();
+    if (back || k === 37 || k === 39) closeSide(back);
+    else if (k === 38 || k === 40) { sideSel = (sideSel + (k === 38 ? -1 : 1) + CH.length) % CH.length; drawSide(); }
+    else if (k === 13) chooseSide();
+    return;
+  }
   if (playing) {
     if (back) { e.preventDefault(); close(); }
+    else if (k === 37 || k === 39) { e.preventDefault(); openSide(); }
     else if (k === 38 || k === 40) {
       e.preventDefault();
       if (e.repeat && now() - lastZap < 250) return;
@@ -355,6 +491,13 @@ document.addEventListener('keydown', function (e) {
 // start on the channel watched last
 var last = parseInt(load('last'), 10);
 pick(last >= 0 && last < btns.length ? last : 0);
+
+// the guide: what was saved last time shows at once, then the fresh one; the bars and titles move on by the clock
+paint();
+useEpg(load('epg'));
+loadEpg();
+setInterval(loadEpg, 20 * 60000);
+setInterval(paint, 30000);
 </script>
 </body>
 </html>
