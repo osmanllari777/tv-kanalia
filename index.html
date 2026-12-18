@@ -41,6 +41,7 @@
 
   /* ---------- player ---------- */
   #player { display: none; position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: #000; z-index: 10; cursor: none; }
+  #player.mouse { cursor: default; }
   #v { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #000; object-fit: contain; }
   #info { position: absolute; left: 0; right: 0; bottom: 0; padding: 6vh 3vw 3.5vh 3vw;
           background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,0)); -webkit-transition: opacity .4s; transition: opacity .4s; }
@@ -54,9 +55,10 @@
   #inow { font-weight: 600; }
   #inext { margin-left: 2.2vw; color: #b9c4d2; }
   /* the guide that slides in beside the picture: every channel with what is on now and next */
-  #side { display: none; position: absolute; right: 0; top: 0; bottom: 0; width: 42vw; overflow: hidden;
+  #side { display: none; position: absolute; right: 0; top: 0; bottom: 0; width: 42vw; overflow-x: hidden; overflow-y: auto;
+          cursor: default; -webkit-overflow-scrolling: touch;
           background: linear-gradient(to right, rgba(5,8,15,0) 0%, rgba(5,8,15,.9) 16%, rgba(5,8,15,.96) 100%); }
-  #slist { position: absolute; left: 7.5vw; right: 1.4vw; top: 0; -webkit-transition: -webkit-transform .15s; transition: transform .15s; }
+  #slist { margin: 0 1.4vw 0 7.5vw; padding: .4vh 0; }
   .srow { position: relative; height: 10.4vh; margin: .6vh 0; overflow: hidden; border: .16vw solid transparent; border-radius: .8vw;
           box-sizing: border-box; cursor: pointer; }
   .srow.sel { border-color: #ffffff; background: rgba(255,255,255,.1); }
@@ -168,8 +170,9 @@ for (var i = 0; i < CH.length; i++) (function (i) {
     '<span class="name">' + c[0] + '</span>' +
     '<span class="tag">' + (isLink(i) ? '↗ ' + c[3] : '<span class="live">●</span> LIVE' + (c[3] ? ' · ' + c[3] : '')) + '</span>' +
     '<span class="now"></span><span class="pbar"><i style="background:' + c[2] + '"></i></span><span class="next"></span>';
-  b.onclick = function () { open(i); };
+  b.onclick = function () { if (clickOk()) open(i); };
   b.onfocus = function () { mark(i); };
+  b.tile = i;
   grid.appendChild(b); btns.push(b);
   var sp = b.getElementsByTagName('span');
   cards.push({ now: sp[sp.length - 3], pbar: sp[sp.length - 2], fill: b.getElementsByTagName('i')[0], next: sp[sp.length - 1] });
@@ -268,15 +271,16 @@ function stop() {
 function tryPlay() {
   var p = v.play();
   if (p && p.catch) p.catch(function (err) {
-    if (err && err.name === 'NotAllowedError') { spin.style.display = 'none'; showMsg('Πάτα OK για να ξεκινήσει'); }
+    if (err && err.name === 'NotAllowedError') { needOk = true; spin.style.display = 'none'; showMsg('Πάτα OK για να ξεκινήσει'); }
   });
 }
 function failed() {
   dead = true; offPage = CH[cur][4] || null;
   spin.style.display = 'none';
-  showMsg(offPage ? 'Το κανάλι δεν παίζει εδώ αυτή τη στιγμή. OK για τη σελίδα του ' + CH[cur][0] + ', ▲ ▼ για άλλο κανάλι.'
-                  : 'Το κανάλι δεν παίζει αυτή τη στιγμή. OK για ξανά, ▲ ▼ για άλλο κανάλι.');
+  showMsg(offPage ? 'Το κανάλι δεν παίζει εδώ αυτή τη στιγμή. Πάτα OK για τη σελίδα του ' + CH[cur][0] + '.'
+                  : 'Το κανάλι δεν παίζει αυτή τη στιγμή. Διάλεξε άλλο κανάλι.');
   showInfo(true);
+  if (!offPage) openSide();   // nothing to watch here: offer the other channels at once
 }
 // leave for the channel's own live page; replacing the player's history entry keeps Back from there landing on the list.
 // Until that page arrives the remote is ignored, so no other channel starts meanwhile.
@@ -293,9 +297,10 @@ function offAir(zapped) {
   stop(); dead = true; offPage = page || null;
   if (page && !zapped) { toPage(page); return; }
   spin.style.display = 'none';
-  showMsg(page ? 'Ο ' + CH[cur][0] + ' δεν παίζει εδώ ζωντανά αυτή τη στιγμή. OK για τη σελίδα του, ▲ ▼ για άλλο κανάλι.'
-               : 'Το κανάλι δεν εκπέμπει ζωντανά αυτή τη στιγμή. ▲ ▼ για άλλο κανάλι.');
+  showMsg(page ? 'Ο ' + CH[cur][0] + ' δεν παίζει εδώ ζωντανά αυτή τη στιγμή. Πάτα OK για τη σελίδα του.'
+               : 'Το κανάλι δεν εκπέμπει ζωντανά αυτή τη στιγμή. Διάλεξε άλλο κανάλι.');
   showInfo(true);
+  if (!page) openSide();
 }
 function setInfo(i) {
   $('inum').textContent = i + 1; $('inum').style.background = CH[i][2];
@@ -308,11 +313,11 @@ function open(i, zapped) {
   if (isLink(i)) {
     var u = CH[i][1].substring(5);
     // from the player: replace the player's history entry so Back from that site lands on the list
-    if (player.style.display === 'block') { stop(); location.replace(u); } else { location.href = u; }
+    if (player.style.display === 'block') { cur = i; dead = false; setInfo(i); toPage(u); } else { location.href = u; }
     return;
   }
   var wasOpen = player.style.display === 'block';
-  cur = i; retries = 0; lastFatal = 0; dead = false; offPage = null; played = false; stop();
+  cur = i; retries = 0; lastFatal = 0; dead = false; offPage = null; played = false; needOk = false; stop();
   if (!wasOpen) {
     // one same-page history entry soaks up a Back that the TV browser performs by itself;
     // it is reused, never stacked
@@ -359,7 +364,7 @@ function open(i, zapped) {
   watchdog = setTimeout(function () { if (v.readyState < 3) failed(); }, 45000);   // some channels (Omega) take ~20 s to start
 }
 v.addEventListener('playing', function () {
-  clearTimeout(watchdog); dead = false; played = true; spin.style.display = 'none';
+  clearTimeout(watchdog); dead = false; played = true; needOk = false; spin.style.display = 'none';
   if (msg.style.display === 'block') { showMsg(''); showInfo(false); }
 });
 v.addEventListener('waiting', function () { if (cur >= 0) spin.style.display = 'block'; });
@@ -370,7 +375,7 @@ v.addEventListener('ended', function () { if (cur >= 0 && player.style.display =
 function close() {
   clearTimeout(zapTimer); clearNum(); closeSide(); leaving = false;
   stop();
-  player.style.display = 'none';
+  player.style.display = 'none'; player.className = '';
   document.documentElement.className = '';
   spin.style.display = 'none'; showMsg('');
   closedAt = now();
@@ -396,34 +401,41 @@ window.addEventListener('popstate', function () {
 window.addEventListener('pageshow', function (e) { leaving = false; if (e.persisted && player.style.display === 'block') close(); });
 
 // ---------- side guide: all channels with now and next, beside the picture ----------
-var srows = [], sideOpen = false, sideSel = 0, sideTimer = null, sideBackAt = 0;
+// It opens with OK (on TVs whose remote moves a mouse pointer, OK is a click on the picture), a tap, or ◀ ▶ on a keyboard.
+var srows = [], sideOpen = false, sideSel = 0, sideTimer = null, sideBackAt = 0, needOk = false;
 for (var i = 0; i < CH.length; i++) (function (i) {
   var c = CH[i], r = document.createElement('div');
   r.className = 'srow';
   r.innerHTML = '<span class="snum" style="background:' + c[2] + '">' + (i + 1) + '</span><span class="sname">' + c[0] + '</span>' +
     '<span class="snow"></span><span class="snext"></span><span class="sbar" style="background:' + c[2] + '"></span>';
-  r.onclick = function () { sideSel = i; chooseSide(); };
+  r.row = i;
+  r.onclick = function () { if (!clickOk()) return; sideSel = i; chooseSide(); };
   $('slist').appendChild(r);
   var sp = r.getElementsByTagName('span');
   srows.push({ el: r, now: sp[2], next: sp[3], bar: sp[4] });
 })(i);
-function drawSide() {
+// stay: only move the highlight (the pointer is choosing); otherwise bring the highlighted row to the middle of the screen
+function drawSide(stay) {
   for (var j = 0; j < srows.length; j++) srows[j].el.className = 'srow' + (j === sideSel ? ' sel' : '') + (j === cur ? ' on' : '');
-  // keep the highlighted row in the middle of the screen where the list allows it
-  var el = srows[sideSel].el, H = window.innerHeight, list = $('slist');
-  var top = el.offsetTop - (H - el.offsetHeight) / 2;
-  top = Math.max(0, Math.min(top, list.offsetHeight - H));
-  list.style.webkitTransform = list.style.transform = 'translateY(' + (-Math.round(top)) + 'px)';
+  if (stay) return;
+  var el = srows[sideSel].el;
+  $('side').scrollTop = Math.max(0, Math.round(el.offsetTop - (window.innerHeight - el.offsetHeight) / 2));
 }
-function bumpSide() { clearTimeout(sideTimer); sideTimer = setTimeout(function () { closeSide(); }, 20000); }
+function bumpSide() {
+  clearTimeout(sideTimer);
+  if (!dead) sideTimer = setTimeout(function () { closeSide(); }, 30000);   // with nothing playing the guide stays
+}
 function openSide() {
+  if (sideOpen || leaving) return;
   sideOpen = true; sideSel = cur >= 0 ? cur : 0;
   clearTimeout(infoTimer); info.className = 'hide';
+  msg.style.right = '46%';
   $('side').style.display = 'block'; paint(); drawSide(); bumpSide();
 }
 function closeSide(byBack) {
   if (!sideOpen) return;
-  sideOpen = false; clearTimeout(sideTimer); $('side').style.display = 'none';
+  sideOpen = false; clearTimeout(sideTimer); clearInterval(edgeTimer); edgeTimer = null;
+  $('side').style.display = 'none'; msg.style.right = '';
   if (byBack) sideBackAt = now();
 }
 function chooseSide() {
@@ -431,6 +443,60 @@ function chooseSide() {
   closeSide();
   if (same) showInfo(false); else open(n);
 }
+// OK while a channel is on screen
+function okKey() {
+  if (dead && offPage) { toPage(offPage); return; }
+  if (needOk) { needOk = false; showMsg(''); tryPlay(); showInfo(false); return; }
+  openSide();
+}
+
+// ---------- pointer: a remote that moves a mouse pointer, a mouse, or a finger ----------
+var enterAt = 0, lastX = -1, lastY = -1, mouseTimer = null, edgeTimer = null;
+// some remotes send OK both as a key and as a click; the key is handled, the click that follows is not
+function clickOk() { return now() - enterAt > 500; }
+function climb(el, key) { while (el && el !== document) { if (el[key] !== undefined) return el[key]; el = el.parentNode; } return -1; }
+function hoverRow(el) {
+  var n = climb(el, 'row');
+  if (n >= 0 && n !== sideSel) { sideSel = n; drawSide(true); }
+}
+// with the pointer near the top or bottom of the guide, the list rolls that way
+function edgeDir() {
+  var H = window.innerHeight, z = H * 0.13;
+  if (!sideOpen || lastY < 0 || lastX < $('side').offsetLeft) return 0;
+  return lastY < z ? -1 : (lastY > H - z ? 1 : 0);
+}
+function edge() {
+  if (edgeTimer || !edgeDir()) return;
+  edgeTimer = setInterval(function () {
+    var d = edgeDir();
+    if (!d) { clearInterval(edgeTimer); edgeTimer = null; return; }
+    $('side').scrollTop += d * Math.max(4, Math.round(window.innerHeight * 0.012));
+    hoverRow(document.elementFromPoint(lastX, lastY));
+  }, 30);
+}
+document.addEventListener('mousemove', function (e) {
+  // the browser repeats the last position when things move under a still pointer; only real movement counts
+  if (e.clientX === lastX && e.clientY === lastY) return;
+  lastX = e.clientX; lastY = e.clientY;
+  if (player.style.display !== 'block') {
+    var t = climb(e.target, 'tile');
+    if (t >= 0 && t !== selIdx) pick(t);
+    return;
+  }
+  player.className = 'mouse'; clearTimeout(mouseTimer);
+  mouseTimer = setTimeout(function () { player.className = ''; }, 4000);
+  if (sideOpen) { bumpSide(); hoverRow(e.target); edge(); }
+  else if (!dead && !leaving && cur >= 0) showInfo(false);
+}, true);
+document.addEventListener('mouseout', function (e) { if (!e.relatedTarget) lastY = -1; }, true);   // pointer left the window
+$('side').addEventListener('click', function (e) { e.stopPropagation(); });
+player.addEventListener('click', function (e) {
+  if (leaving || !clickOk()) return;
+  if (e.clientX || e.clientY) { lastX = e.clientX; lastY = e.clientY; }   // where the pointer is, even if it never moved
+  if (sideOpen) { closeSide(); return; }
+  okKey();
+  if (sideOpen && lastY >= 0) hoverRow(document.elementFromPoint(lastX, lastY));
+});
 
 // ---------- number keys: 1..16 ----------
 var numBuf = '', numTimer = null;
@@ -448,6 +514,7 @@ function digit(dg) {
 document.addEventListener('keydown', function (e) {
   var k = e.keyCode, playing = player.style.display === 'block';
   var back = (k === 8 || k === 27 || k === 461 || k === 10009);
+  if (k === 13) enterAt = now();
   // on the way to a channel's own page: that trip cannot be called back reliably, so every key waits for it
   // (Back from that page returns to the list)
   if (leaving) { e.preventDefault(); return; }
@@ -472,7 +539,7 @@ document.addEventListener('keydown', function (e) {
       if (e.repeat && now() - lastZap < 250) return;
       lastZap = now(); step(k === 38 ? -1 : 1);
     }
-    else if (k === 13) { e.preventDefault(); if (dead && offPage) { toPage(offPage); return; } if (dead) open(cur); else if (v.paused) { showMsg(''); tryPlay(); } showInfo(false); }
+    else if (k === 13) { e.preventDefault(); okKey(); }
     else showInfo(false);
     return;
   }
